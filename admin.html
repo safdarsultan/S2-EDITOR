@@ -1,0 +1,391 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="robots" content="noindex, nofollow" />
+  <title>S2 EditOr — Private Admin</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <style>
+    body {
+      font-family: 'Inter', system-ui, sans-serif;
+      background: radial-gradient(circle at 12% 0%, rgba(139,92,246,0.22), transparent 38%),
+                  radial-gradient(circle at 88% 8%, rgba(14,165,233,0.18), transparent 36%),
+                  #060811;
+      color: #f8fafc;
+      min-height: 100vh;
+    }
+    .card {
+      background: rgba(15, 20, 35, 0.88);
+      border: 1px solid rgba(148, 163, 184, 0.16);
+      backdrop-filter: blur(14px);
+    }
+    .btn-primary {
+      background: linear-gradient(135deg, #7c3aed, #0ea5e9);
+      box-shadow: 0 4px 0 #3730a3;
+      transition: transform 0.12s ease, filter 0.15s ease;
+    }
+    .btn-primary:hover { filter: brightness(1.08); }
+    .btn-primary:active { transform: translateY(3px); box-shadow: 0 1px 0 #3730a3; }
+  </style>
+</head>
+<body class="antialiased">
+  <script>
+    // ===== ONLY PASTE YOUR PUBLIC (ANON / PUBLISHABLE) KEY BELOW =====
+    const SUPABASE_URL = 'https://eckextesfixacxbrqobb.supabase.co';
+    const SUPABASE_ANON_KEY = 'PASTE_YOUR_ANON_KEY_HERE';
+    const ADMIN_EMAIL = 'safdar034151@gmail.com';
+    // =================================================================
+  </script>
+
+  <!-- LOGIN SCREEN -->
+  <section id="login-screen" class="flex min-h-screen items-center justify-center p-4">
+    <div class="card w-full max-w-sm rounded-3xl p-6">
+      <div class="mb-5 text-center">
+        <div class="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-2xl bg-gradient-to-br from-violet-500 to-sky-500 text-lg font-black">S2</div>
+        <h1 class="text-xl font-black">S2 EditOr Admin</h1>
+        <p class="mt-1 text-xs text-slate-400">Private dashboard — Supabase secured</p>
+      </div>
+
+      <form id="login-form" class="space-y-3">
+        <div>
+          <label class="mb-1 block text-xs font-semibold text-slate-400">Admin Email</label>
+          <input id="login-email" type="email" required value="safdar034151@gmail.com" class="w-full rounded-xl border border-slate-700 bg-slate-900 px-3 py-2.5 text-sm outline-none focus:border-violet-500" />
+        </div>
+        <div>
+          <label class="mb-1 block text-xs font-semibold text-slate-400">Password</label>
+          <input id="login-password" type="password" required placeholder="Enter password" class="w-full rounded-xl border border-slate-700 bg-slate-900 px-3 py-2.5 text-sm outline-none focus:border-violet-500" />
+        </div>
+        <button id="btn-login" type="submit" class="btn-primary w-full rounded-xl py-2.5 text-sm font-bold text-white">Sign In</button>
+      </form>
+      <p id="login-error" class="mt-3 hidden rounded-xl bg-rose-500/15 p-2.5 text-center text-xs font-semibold text-rose-300"></p>
+      <p class="mt-4 text-center text-[11px] text-slate-500">Create this user once in Supabase &rarr; Authentication &rarr; Users.</p>
+    </div>
+  </section>
+
+  <!-- DASHBOARD -->
+  <section id="dashboard" class="hidden min-h-screen">
+    <header class="sticky top-0 z-20 border-b border-slate-800 bg-[#060811]/90 backdrop-blur-xl">
+      <div class="mx-auto flex max-w-5xl items-center justify-between gap-3 px-4 py-3">
+        <div class="flex items-center gap-2.5">
+          <div class="flex h-8 w-8 items-center justify-center rounded-xl bg-gradient-to-br from-violet-500 to-sky-500 text-xs font-black">S2</div>
+          <div>
+            <p class="text-sm font-black leading-none">S2 EditOr Admin</p>
+            <p class="text-[10px] text-emerald-400">Live Supabase Connected</p>
+          </div>
+        </div>
+        <div class="flex items-center gap-2">
+          <a href="/" target="_blank" rel="noopener" class="rounded-xl border border-slate-700 bg-slate-900 px-3 py-1.5 text-xs font-bold text-slate-200 hover:border-violet-500">View Site</a>
+          <button id="btn-logout" type="button" class="rounded-xl border border-rose-500/40 bg-rose-500/10 px-3 py-1.5 text-xs font-bold text-rose-300">Logout</button>
+        </div>
+      </div>
+      <!-- Tabs -->
+      <div class="mx-auto flex max-w-5xl gap-2 overflow-x-auto px-4 pb-2.5">
+        <button data-tab="add" type="button" class="tab-btn rounded-xl bg-violet-600 px-3.5 py-1.5 text-xs font-bold text-white">Add Prompt</button>
+        <button data-tab="manage" type="button" class="tab-btn rounded-xl bg-slate-900 px-3.5 py-1.5 text-xs font-bold text-slate-300">Manage (<span id="count-prompts">0</span>)</button>
+        <button data-tab="requests" type="button" class="tab-btn relative rounded-xl bg-slate-900 px-3.5 py-1.5 text-xs font-bold text-slate-300">
+          Requests <span id="badge-unread" class="ml-1 hidden rounded-full bg-rose-500 px-1.5 py-0.5 text-[10px] font-black text-white">0</span>
+        </button>
+      </div>
+    </header>
+
+    <main class="mx-auto max-w-5xl px-4 py-6">
+      <!-- ADD / EDIT TAB -->
+      <div id="tab-add" class="card rounded-3xl p-5 sm:p-6">
+        <h2 id="form-heading" class="mb-4 text-lg font-black">Add New Prompt</h2>
+        <form id="prompt-form" class="space-y-4">
+          <input type="hidden" id="edit-id" value="" />
+          <div class="grid grid-cols-1 gap-3 sm:grid-cols-3">
+            <div class="sm:col-span-2">
+              <label class="mb-1 block text-xs font-semibold text-slate-400">Title</label>
+              <input id="p-title" type="text" required placeholder="e.g. Dark Bike Slow-Mo" class="w-full rounded-xl border border-slate-700 bg-slate-900 px-3 py-2 text-sm outline-none focus:border-violet-500" />
+            </div>
+            <div>
+              <label class="mb-1 block text-xs font-semibold text-slate-400">Type</label>
+              <select id="p-type" class="w-full rounded-xl border border-slate-700 bg-slate-900 px-3 py-2 text-sm outline-none">
+                <option value="video">Video</option>
+                <option value="picture">Picture</option>
+              </select>
+            </div>
+          </div>
+
+          <div>
+            <label class="mb-1 block text-xs font-semibold text-slate-400">Category</label>
+            <input id="p-category" type="text" required value="Cinematic" placeholder="Cinematic, Reels, Product Ads, Nature, Portraits" class="w-full rounded-xl border border-slate-700 bg-slate-900 px-3 py-2 text-sm outline-none focus:border-violet-500" />
+          </div>
+
+          <div>
+            <label class="mb-1 block text-xs font-semibold text-slate-400">Full Prompt Text</label>
+            <textarea id="p-text" rows="4" required placeholder="Write the exact AI video or picture prompt..." class="w-full rounded-xl border border-slate-700 bg-slate-900 px-3 py-2 text-sm outline-none focus:border-violet-500"></textarea>
+          </div>
+
+          <div class="rounded-2xl border border-slate-800 bg-slate-950/60 p-4">
+            <p class="mb-2 text-xs font-bold uppercase tracking-wider text-slate-400">Reference Preview Picture</p>
+            <div class="flex flex-col gap-3 sm:flex-row sm:items-center">
+              <div class="flex h-28 w-44 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-slate-800 bg-black">
+                <img id="ref-preview" src="" alt="Preview" class="hidden h-full w-full object-cover" />
+                <span id="ref-placeholder" class="text-[11px] text-slate-500">No image yet</span>
+              </div>
+              <div class="flex flex-wrap gap-2">
+                <label class="cursor-pointer rounded-xl border border-slate-700 bg-slate-800 px-3.5 py-2 text-xs font-bold text-white hover:border-violet-500">
+                  Upload My Pic
+                  <input id="ref-file" type="file" accept="image/*" class="hidden" />
+                </label>
+                <button id="btn-gen-preview" type="button" class="btn-primary rounded-xl px-3.5 py-2 text-xs font-bold text-white">AI Card Preview</button>
+              </div>
+            </div>
+            <input id="p-img-url" type="url" placeholder="Or paste an image URL (optional)" class="mt-3 w-full rounded-xl border border-slate-800 bg-slate-900 px-3 py-2 text-xs outline-none focus:border-violet-500" />
+          </div>
+
+          <div class="flex gap-2">
+            <button id="btn-publish" type="submit" class="btn-primary flex-1 rounded-xl py-3 text-sm font-bold text-white">Publish Live to Website</button>
+            <button id="btn-cancel-edit" type="button" class="hidden rounded-xl border border-slate-700 bg-slate-800 px-4 py-3 text-xs font-bold">Cancel</button>
+          </div>
+        </form>
+      </div>
+
+      <!-- MANAGE TAB -->
+      <div id="tab-manage" class="hidden space-y-3"></div>
+
+      <!-- REQUESTS TAB -->
+      <div id="tab-requests" class="hidden space-y-3"></div>
+    </main>
+  </section>
+
+  <!-- TOAST -->
+  <div id="toast" class="pointer-events-none fixed bottom-5 left-1/2 z-50 -translate-x-1/2 rounded-full border border-violet-500/40 bg-slate-900 px-4 py-2 text-xs font-bold text-white opacity-0 transition-opacity">Done</div>
+
+  <script>
+    const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+    let selectedFile = null;
+    let generatedBlob = null;
+    let currentPrompts = [];
+
+    function toast(msg) {
+      const t = document.getElementById('toast');
+      t.textContent = msg;
+      t.classList.remove('opacity-0');
+      t.classList.add('opacity-100');
+      clearTimeout(window.__admToast);
+      window.__admToast = setTimeout(() => { t.classList.add('opacity-0'); t.classList.remove('opacity-100'); }, 2400);
+    }
+
+    function switchTab(tab) {
+      ['add', 'manage', 'requests'].forEach(t => document.getElementById(`tab-${t}`).classList.toggle('hidden', t !== tab));
+      document.querySelectorAll('.tab-btn').forEach(b => {
+        const act = b.dataset.tab === tab;
+        b.className = `tab-btn relative rounded-xl px-3.5 py-1.5 text-xs font-bold ${act ? 'bg-violet-600 text-white' : 'bg-slate-900 text-slate-300'}`;
+      });
+      if (tab === 'manage') loadPrompts();
+      if (tab === 'requests') loadRequests();
+    }
+    document.querySelectorAll('.tab-btn').forEach(b => b.addEventListener('click', () => switchTab(b.dataset.tab)));
+
+    async function checkSession() {
+      const { data: { session } } = await sb.auth.getSession();
+      if (session && session.user && session.user.email === ADMIN_EMAIL) {
+        document.getElementById('login-screen').classList.add('hidden');
+        document.getElementById('dashboard').classList.remove('hidden');
+        loadPrompts();
+        loadRequests();
+      } else {
+        document.getElementById('login-screen').classList.remove('hidden');
+        document.getElementById('dashboard').classList.add('hidden');
+      }
+    }
+
+    document.getElementById('login-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const errEl = document.getElementById('login-error');
+      errEl.classList.add('hidden');
+      if (SUPABASE_ANON_KEY.includes('PASTE_YOUR')) {
+        errEl.textContent = 'First paste your public Supabase anon key inside admin.html.';
+        errEl.classList.remove('hidden');
+        return;
+      }
+      const email = document.getElementById('login-email').value.trim();
+      const password = document.getElementById('login-password').value;
+      const { data, error } = await sb.auth.signInWithPassword({ email, password });
+      if (error || !data.user || data.user.email !== ADMIN_EMAIL) {
+        errEl.textContent = error ? error.message : 'Access denied.';
+        errEl.classList.remove('hidden');
+        await sb.auth.signOut();
+        return;
+      }
+      toast('Welcome Admin!');
+      checkSession();
+    });
+
+    document.getElementById('btn-logout').addEventListener('click', async () => {
+      await sb.auth.signOut();
+      checkSession();
+    });
+
+    // Reference image upload / AI preview card
+    document.getElementById('ref-file').addEventListener('change', (e) => {
+      const f = e.target.files[0]; if (!f) return;
+      selectedFile = f; generatedBlob = null;
+      const pv = document.getElementById('ref-preview');
+      pv.src = URL.createObjectURL(f); pv.classList.remove('hidden');
+      document.getElementById('ref-placeholder').classList.add('hidden');
+      toast('Image selected!');
+    });
+
+    document.getElementById('btn-gen-preview').addEventListener('click', () => {
+      const title = document.getElementById('p-title').value.trim() || 'S2 EditOr Prompt';
+      const c = document.createElement('canvas'); c.width = 640; c.height = 360;
+      const ctx = c.getContext('2d');
+      const pals = [['#1e1b4b', '#7c3aed', '#0ea5e9'], ['#0f172a', '#ec4899', '#f59e0b'], ['#022c22', '#10b981', '#06b6d4']];
+      const p = pals[Math.floor(Math.random() * pals.length)];
+      const g = ctx.createLinearGradient(0, 0, 640, 360);
+      g.addColorStop(0, p[0]); g.addColorStop(0.55, p[1]); g.addColorStop(1, p[2]);
+      ctx.fillStyle = g; ctx.fillRect(0, 0, 640, 360);
+      ctx.fillStyle = 'rgba(0,0,0,0.45)'; ctx.fillRect(0, 265, 640, 95);
+      ctx.fillStyle = '#fff'; ctx.font = 'bold 26px Inter, sans-serif';
+      ctx.fillText(title.slice(0, 34), 26, 312);
+      ctx.fillStyle = 'rgba(255,255,255,0.75)'; ctx.font = '600 13px Inter, sans-serif';
+      ctx.fillText('S2 EditOr • Reference Preview', 26, 338);
+      c.toBlob((blob) => {
+        generatedBlob = blob; selectedFile = null;
+        const pv = document.getElementById('ref-preview');
+        pv.src = URL.createObjectURL(blob); pv.classList.remove('hidden');
+        document.getElementById('ref-placeholder').classList.add('hidden');
+        toast('Preview generated!');
+      }, 'image/jpeg', 0.88);
+    });
+
+    async function uploadReferenceIfNeeded() {
+      const fileToUpload = selectedFile || generatedBlob;
+      if (!fileToUpload) return document.getElementById('p-img-url').value.trim();
+      const ext = selectedFile ? (selectedFile.name.split('.').pop() || 'jpg') : 'jpg';
+      const path = `ref_${Date.now()}.${ext}`;
+      const { error } = await sb.storage.from('prompt-images').upload(path, fileToUpload, { upsert: true });
+      if (error) throw new Error('Image upload failed: ' + error.message);
+      const { data } = sb.storage.from('prompt-images').getPublicUrl(path);
+      return data.publicUrl;
+    }
+
+    document.getElementById('prompt-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const btn = document.getElementById('btn-publish');
+      btn.disabled = true; btn.textContent = 'Publishing...';
+      try {
+        const imgUrl = await uploadReferenceIfNeeded();
+        const editId = document.getElementById('edit-id').value;
+        const payload = {
+          title: document.getElementById('p-title').value.trim(),
+          type: document.getElementById('p-type').value,
+          category: document.getElementById('p-category').value.trim() || 'Cinematic',
+          prompt_text: document.getElementById('p-text').value.trim(),
+          img_url: imgUrl
+        };
+        const res = editId
+          ? await sb.from('prompts').update(payload).eq('id', editId)
+          : await sb.from('prompts').insert([payload]);
+        if (res.error) throw res.error;
+        toast(editId ? 'Prompt updated live!' : 'Published live!');
+        resetForm();
+        loadPrompts();
+      } catch (err) {
+        toast('Error: ' + err.message);
+      } finally {
+        btn.disabled = false; btn.textContent = 'Publish Live to Website';
+      }
+    });
+
+    function resetForm() {
+      document.getElementById('prompt-form').reset();
+      document.getElementById('edit-id').value = '';
+      document.getElementById('form-heading').textContent = 'Add New Prompt';
+      document.getElementById('btn-cancel-edit').classList.add('hidden');
+      document.getElementById('ref-preview').classList.add('hidden');
+      document.getElementById('ref-placeholder').classList.remove('hidden');
+      selectedFile = null; generatedBlob = null;
+    }
+    document.getElementById('btn-cancel-edit').addEventListener('click', resetForm);
+
+    async function loadPrompts() {
+      const { data, error } = await sb.from('prompts').select('*').order('created_at', { ascending: false });
+      if (error) return;
+      currentPrompts = data || [];
+      document.getElementById('count-prompts').textContent = currentPrompts.length;
+      const box = document.getElementById('tab-manage');
+      if (!currentPrompts.length) { box.innerHTML = `<div class="card rounded-2xl p-8 text-center text-sm text-slate-400">No prompts yet. Add your first prompt!</div>`; return; }
+      box.innerHTML = '';
+      currentPrompts.forEach(p => {
+        const el = document.createElement('div');
+        el.className = 'card flex flex-col gap-3 rounded-2xl p-4 sm:flex-row sm:items-center';
+        el.innerHTML = `
+          ${p.img_url ? `<img src="${p.img_url}" class="h-20 w-32 shrink-0 rounded-xl object-cover" />` : `<div class="flex h-20 w-32 shrink-0 items-center justify-center rounded-xl bg-slate-800 text-[10px] text-slate-400">No Image</div>`}
+          <div class="min-w-0 flex-1">
+            <p class="truncate text-sm font-bold">${p.title}</p>
+            <p class="text-[11px] text-violet-400">${p.type.toUpperCase()} &bull; ${p.category} &bull; ${p.copies || 0} copies</p>
+            <p class="mt-1 line-clamp-2 text-xs text-slate-400">${p.prompt_text}</p>
+          </div>
+          <div class="flex gap-2">
+            <button data-edit="${p.id}" type="button" class="rounded-lg border border-slate-700 bg-slate-800 px-3 py-1.5 text-xs font-bold text-sky-400">Edit</button>
+            <button data-del="${p.id}" type="button" class="rounded-lg border border-rose-500/30 bg-rose-500/10 px-3 py-1.5 text-xs font-bold text-rose-400">Delete</button>
+          </div>`;
+        el.querySelector('[data-edit]').addEventListener('click', () => {
+          document.getElementById('edit-id').value = p.id;
+          document.getElementById('p-title').value = p.title;
+          document.getElementById('p-type').value = p.type;
+          document.getElementById('p-category').value = p.category;
+          document.getElementById('p-text').value = p.prompt_text;
+          document.getElementById('p-img-url').value = p.img_url || '';
+          if (p.img_url) {
+            const pv = document.getElementById('ref-preview'); pv.src = p.img_url; pv.classList.remove('hidden');
+            document.getElementById('ref-placeholder').classList.add('hidden');
+          }
+          document.getElementById('form-heading').textContent = 'Edit Prompt';
+          document.getElementById('btn-cancel-edit').classList.remove('hidden');
+          switchTab('add');
+        });
+        el.querySelector('[data-del]').addEventListener('click', async () => {
+          const { error } = await sb.from('prompts').delete().eq('id', p.id);
+          if (!error) { toast('Deleted!'); loadPrompts(); }
+        });
+        box.appendChild(el);
+      });
+    }
+
+    async function loadRequests() {
+      const { data, error } = await sb.from('requests').select('*').order('created_at', { ascending: false });
+      if (error) return;
+      const list = data || [];
+      const unread = list.filter(r => !r.is_read).length;
+      const badge = document.getElementById('badge-unread');
+      if (unread > 0) { badge.textContent = unread; badge.classList.remove('hidden'); }
+      else badge.classList.add('hidden');
+      const box = document.getElementById('tab-requests');
+      if (!list.length) { box.innerHTML = `<div class="card rounded-2xl p-8 text-center text-sm text-slate-400">No user requests yet.</div>`; return; }
+      box.innerHTML = '';
+      list.forEach(r => {
+        const el = document.createElement('div');
+        el.className = `card rounded-2xl p-4 ${r.is_read ? 'opacity-70' : 'border-violet-500/50'}`;
+        el.innerHTML = `
+          <div class="flex items-start justify-between gap-3">
+            <div>
+              <p class="text-sm font-bold">${r.name} <span class="ml-1 rounded bg-violet-500/20 px-1.5 py-0.5 text-[10px] uppercase text-violet-300">${r.type}</span> ${r.is_read ? '' : '<span class="ml-1 rounded bg-rose-500 px-1.5 py-0.5 text-[9px] font-black text-white">NEW</span>'}</p>
+              <p class="mt-1 text-xs text-slate-300">${r.details}</p>
+            </div>
+            <div class="flex shrink-0 gap-1.5">
+              ${r.is_read ? '' : `<button data-read="${r.id}" type="button" class="rounded-lg bg-emerald-500/20 px-2.5 py-1 text-[11px] font-bold text-emerald-300">Read</button>`}
+              <button data-del-r="${r.id}" type="button" class="rounded-lg bg-rose-500/15 px-2.5 py-1 text-[11px] font-bold text-rose-300">Delete</button>
+            </div>
+          </div>`;
+        const rd = el.querySelector('[data-read]');
+        if (rd) rd.addEventListener('click', async () => { await sb.from('requests').update({ is_read: true }).eq('id', r.id); loadRequests(); });
+        el.querySelector('[data-del-r]').addEventListener('click', async () => { await sb.from('requests').delete().eq('id', r.id); loadRequests(); toast('Request deleted'); });
+        box.appendChild(el);
+      });
+    }
+
+    checkSession();
+  </script>
+</body>
+</html>

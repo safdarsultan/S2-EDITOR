@@ -10,6 +10,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
   <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script>
     tailwind.config = {
       darkMode: 'class',
@@ -880,7 +881,15 @@
     const SITE_NAME = 'S2 EditOr';
     const OWNER_NAME = 'Safdar Sultan';
     const CONTACT_EMAIL = 'safdar034151@gmail.com';
-    const SITE_URL = window.location.href.startsWith('http') ? window.location.origin + window.location.pathname : 'https://s2editor.pages.dev';
+    const SITE_URL = window.location.href.startsWith('http') ? window.location.origin + window.location.pathname : 'https://s2editor.netlify.app';
+
+    // ===== ONLY PASTE YOUR PUBLIC (ANON / PUBLISHABLE) KEY BELOW =====
+    const SUPABASE_URL = 'https://eckextesfixacxbrqobb.supabase.co';
+    const SUPABASE_ANON_KEY = 'PASTE_YOUR_ANON_KEY_HERE';
+    const sbClient = (window.supabase && !SUPABASE_ANON_KEY.includes('PASTE_YOUR'))
+      ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY)
+      : null;
+    // =================================================================
 
     // ===== ADD YOUR PROMPTS HERE (Easy GitHub Edit!) =====
     // Copy & paste a new object inside MY_PROMPTS to show it live to all visitors:
@@ -1159,7 +1168,11 @@
         }, 300);
       });
       const cp = card.querySelector('[data-copy]');
-      if (cp) cp.addEventListener('click', () => { p.copies = (p.copies || 0) + 1; safeSave(); copyText(p.prompt, 'Prompt copied!'); renderHomeFeatured(); if (state.activeView === 'prompts') renderPromptsGallery(); });
+      if (cp) cp.addEventListener('click', () => {
+        p.copies = (p.copies || 0) + 1; safeSave(); copyText(p.prompt, 'Prompt copied!');
+        if (sbClient && p.fromCloud) { sbClient.rpc('increment_prompt_copies', { p_id: p.id }).catch(() => {}); }
+        renderHomeFeatured(); if (state.activeView === 'prompts') renderPromptsGallery();
+      });
       const sh = card.querySelector('[data-share]');
       if (sh) sh.addEventListener('click', () => shareWithLink(p.title, p.prompt));
       const wa = card.querySelector('[data-wa]');
@@ -1613,10 +1626,18 @@
     document.getElementById('btn-fs-enhance').addEventListener('click', () => { document.getElementById('btn-ai-master').click(); openFullscreenEditor(); });
     document.getElementById('btn-fs-download').addEventListener('click', () => document.getElementById('btn-editor-download').click());
 
-    document.getElementById('form-request').addEventListener('submit', e => {
+    document.getElementById('form-request').addEventListener('submit', async e => {
       e.preventDefault();
-      state.requests.unshift({ name: document.getElementById('req-name').value.trim(), type: document.getElementById('req-type').value, details: document.getElementById('req-details').value.trim() });
-      e.target.reset(); safeSave(); toast('Request saved!');
+      const payload = { name: document.getElementById('req-name').value.trim(), type: document.getElementById('req-type').value, details: document.getElementById('req-details').value.trim() };
+      state.requests.unshift(payload); safeSave();
+      if (sbClient) {
+        const { error } = await sbClient.from('requests').insert([payload]);
+        if (error) { toast('Request saved locally (check Supabase table).'); e.target.reset(); return; }
+        toast('Request sent to S2 EditOr!');
+      } else {
+        toast('Request saved!');
+      }
+      e.target.reset();
     });
 
     // Manage Prompts listeners
@@ -1673,8 +1694,32 @@
     }));
     document.getElementById('btn-legal-close').addEventListener('click', () => { document.getElementById('legal-modal').classList.add('hidden'); document.getElementById('legal-modal').classList.remove('flex'); });
 
+    // Fetch live prompts from Supabase
+    async function loadLivePromptsFromSupabase() {
+      if (!sbClient) return;
+      try {
+        const { data, error } = await sbClient.from('prompts').select('*').order('created_at', { ascending: false });
+        if (error || !Array.isArray(data)) return;
+        const cloud = data.map(row => ({
+          id: row.id,
+          title: row.title,
+          type: row.type,
+          category: row.category || 'Cinematic',
+          img: row.img_url || '',
+          prompt: row.prompt_text,
+          copies: row.copies || 0,
+          fromCloud: true
+        }));
+        state.prompts = [...cloud, ...MY_PROMPTS];
+        updateBadge();
+        if (state.activeView === 'home') renderHomeFeatured();
+        if (state.activeView === 'prompts') renderPromptsGallery();
+      } catch (e) {}
+    }
+
     // INIT
     applyTheme(); applyLang(); renderMasterModels(); renderMasterHowTo(); renderFilterButtons(); renderSliders(); switchView('home');
+    loadLivePromptsFromSupabase();
     if (window.lucide) lucide.createIcons();
   </script>
 </body>
