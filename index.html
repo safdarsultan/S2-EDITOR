@@ -200,14 +200,26 @@
           <i data-lucide="smartphone" class="h-3.5 w-3.5"></i>
           <span class="hidden sm:inline">App</span>
         </button>
+        <button id="btn-share-site" type="button" title="Share S2 EditOr" class="btn-3d-secondary flex h-9 w-9 items-center justify-center rounded-xl text-emerald-400">
+          <i data-lucide="share-2" class="h-4 w-4"></i>
+        </button>
         <button id="btn-theme-toggle" type="button" title="Toggle Dark/Light mode" class="btn-3d-secondary flex h-9 w-9 items-center justify-center rounded-xl">
           <i data-lucide="sun" id="icon-theme" class="h-4 w-4"></i>
         </button>
       </div>
     </div>
+    <!-- Top Scrollable Menu Bar for Mobile & Tablet -->
+    <nav class="flex items-center gap-1.5 overflow-x-auto border-t border-soft/70 px-3 py-2 lg:hidden" aria-label="Mobile top navigation" style="scrollbar-width:none;">
+      <button type="button" data-nav="home" class="mob-nav shrink-0 rounded-xl px-3 py-1.5 text-xs font-bold transition">Home</button>
+      <button type="button" data-nav="prompts" class="mob-nav shrink-0 rounded-xl px-3 py-1.5 text-xs font-bold transition">Prompts</button>
+      <button type="button" data-nav="master" class="mob-nav shrink-0 rounded-xl px-3 py-1.5 text-xs font-bold transition">Prompt Master</button>
+      <button type="button" data-nav="editor" class="mob-nav shrink-0 rounded-xl px-3 py-1.5 text-xs font-bold transition">Photo Editor</button>
+      <button type="button" data-nav="saved" class="mob-nav shrink-0 rounded-xl px-3 py-1.5 text-xs font-bold transition">Saved</button>
+      <button type="button" data-nav="request" class="mob-nav shrink-0 rounded-xl px-3 py-1.5 text-xs font-bold transition">Request</button>
+    </nav>
   </header>
 
-  <main class="relative z-10 mx-auto max-w-7xl px-4 pb-24 pt-5 sm:px-6 lg:pb-12">
+  <main class="relative z-10 mx-auto max-w-7xl px-4 pb-10 pt-5 sm:px-6">
 
     <!-- 1. HOME VIEW -->
     <section id="view-home" class="space-y-8">
@@ -491,8 +503,9 @@
       </div>
 
       <div class="grid grid-cols-1 gap-6 lg:grid-cols-12">
-        <!-- Left: Canvas Stage -->
+        <!-- Left: Canvas Stage (Sticky on Mobile!) -->
         <div class="space-y-4 lg:col-span-7">
+          <div class="sticky top-[102px] z-20 lg:static">
           <div class="card-3d rounded-3xl p-3 sm:p-4">
             <div class="mb-2.5 flex flex-wrap items-center justify-between gap-2">
               <div class="flex items-center gap-2">
@@ -539,6 +552,7 @@
               </div>
               <input id="compare-range" type="range" min="0" max="100" value="50" aria-label="Before and after slider" class="absolute inset-0 h-full w-full cursor-ew-resize opacity-0" />
             </div>
+          </div>
 
             <div class="mt-2.5 flex flex-wrap items-center justify-between gap-2">
               <div class="flex flex-wrap gap-1.5">
@@ -792,17 +806,8 @@
     </section>
   </main>
 
-  <!-- MOBILE BOTTOM NAV -->
-  <nav class="fixed inset-x-0 bottom-0 z-30 flex items-center justify-around border-t border-soft bg-[#060811]/95 px-2 py-2 backdrop-blur-xl lg:hidden">
-    <button type="button" data-nav="home" class="mob-nav flex flex-col items-center gap-0.5 text-[10px] font-bold"><i data-lucide="home" class="h-4 w-4"></i>Home</button>
-    <button type="button" data-nav="prompts" class="mob-nav flex flex-col items-center gap-0.5 text-[10px] font-bold"><i data-lucide="layout-grid" class="h-4 w-4"></i>Prompts</button>
-    <button type="button" data-nav="master" class="mob-nav flex flex-col items-center gap-0.5 text-[10px] font-bold"><i data-lucide="sparkles" class="h-4 w-4"></i>Create</button>
-    <button type="button" data-nav="editor" class="mob-nav flex flex-col items-center gap-0.5 text-[10px] font-bold"><i data-lucide="sliders" class="h-4 w-4"></i>Editor</button>
-    <button type="button" data-nav="saved" class="mob-nav flex flex-col items-center gap-0.5 text-[10px] font-bold"><i data-lucide="bookmark" class="h-4 w-4"></i>Saved</button>
-  </nav>
-
   <!-- FOOTER -->
-  <footer class="relative z-10 border-t border-soft bg-deep/60 px-4 py-8 pb-24 lg:pb-8">
+  <footer class="relative z-10 border-t border-soft bg-deep/60 px-4 py-8">
     <div class="mx-auto flex max-w-7xl flex-col items-center justify-between gap-4 text-center sm:flex-row sm:text-left">
       <div>
         <p class="text-sm font-black">S2 <span class="bg-gradient-to-r from-brand-400 to-accent-400 bg-clip-text text-transparent">EditOr</span></p>
@@ -877,6 +882,12 @@
     const CONTACT_EMAIL = 'safdar034151@gmail.com';
     const SITE_URL = window.location.href.startsWith('http') ? window.location.origin + window.location.pathname : 'https://s2editor.pages.dev';
 
+    // ===== ADD YOUR PROMPTS HERE (Easy GitHub Edit!) =====
+    // Copy & paste a new object inside MY_PROMPTS to show it live to all visitors:
+    // { id: 'p1', title: 'My Prompt', type: 'video', category: 'Cinematic', img: 'https://...', prompt: 'Full prompt text...', copies: 0 }
+    const MY_PROMPTS = [];
+    // =====================================================
+
     const DEFAULT_CATEGORIES = ['Cinematic', 'Reels', 'Product Ads', 'Nature', 'Portraits'];
 
     const VIDEO_HOWTO = [
@@ -948,7 +959,7 @@
       activeView: 'home',
       theme: saved.theme || 'dark',
       lang: saved.lang || 'en',
-      prompts: Array.isArray(saved.prompts) ? saved.prompts : [],
+      prompts: MY_PROMPTS.length ? [...MY_PROMPTS, ...(Array.isArray(saved.prompts) ? saved.prompts.filter(x => !MY_PROMPTS.some(m => m.id === x.id)) : [])] : (Array.isArray(saved.prompts) ? saved.prompts : []),
       categories: Array.isArray(saved.categories) && saved.categories.length ? saved.categories : [...DEFAULT_CATEGORIES],
       savedIds: Array.isArray(saved.savedIds) ? saved.savedIds : [],
       presets: Array.isArray(saved.presets) ? saved.presets : [],
@@ -1049,9 +1060,10 @@
     function applyLang() {
       document.getElementById('lang-label').textContent = state.lang === 'en' ? 'EN' : 'اردو';
       const dict = UI_LANG[state.lang] || UI_LANG.en;
-      document.querySelectorAll('.nav-btn').forEach(b => {
+      document.querySelectorAll('.nav-btn, .mob-nav').forEach(b => {
         const k = b.dataset.nav;
         if (dict[k] && k !== 'saved') b.textContent = dict[k];
+        if (b.classList.contains('mob-nav') && k === 'saved') b.textContent = dict.saved;
       });
     }
 
@@ -1071,7 +1083,7 @@
       });
       document.querySelectorAll('.mob-nav').forEach(btn => {
         const act = btn.dataset.nav === view;
-        btn.className = `mob-nav flex flex-col items-center gap-0.5 text-[10px] font-bold ${act ? 'text-brand-400' : 'text-muted'}`;
+        btn.className = `mob-nav shrink-0 rounded-xl px-3 py-1.5 text-xs font-bold transition ${act ? 'pill-active' : 'bg-deep/60 text-muted hover:text-white'}`;
       });
       window.scrollTo({ top: 0, behavior: 'smooth' });
       if (view === 'home') renderHomeFeatured();
@@ -1488,7 +1500,18 @@
     document.getElementById('btn-theme-toggle').addEventListener('click', () => { state.theme = state.theme === 'dark' ? 'light' : 'dark'; applyTheme(); safeSave(); });
     document.getElementById('btn-lang-toggle').addEventListener('click', () => { state.lang = state.lang === 'en' ? 'ur' : 'en'; applyLang(); safeSave(); toast(state.lang === 'ur' ? 'اردو مینو آن' : 'English menu active'); });
     const hideIntro = () => { const o = document.getElementById('intro-overlay'); o.style.opacity = '0'; setTimeout(() => o.classList.add('hidden'), 420); };
-    document.getElementById('btn-skip-intro').addEventListener('click', hideIntro); setTimeout(hideIntro, 1200);
+    document.getElementById('btn-skip-intro').addEventListener('click', hideIntro);
+    try {
+      if (sessionStorage.getItem('s2_intro_seen')) { document.getElementById('intro-overlay').classList.add('hidden'); }
+      else { sessionStorage.setItem('s2_intro_seen', '1'); setTimeout(hideIntro, 1100); }
+    } catch (e) { setTimeout(hideIntro, 1100); }
+
+    document.getElementById('btn-share-site').addEventListener('click', () => {
+      const msg = `✨ Check out ${SITE_NAME} — Free AI Video & Picture Prompt Studio + iPhone-Style Photo Editor!
+🔗 ${SITE_URL}`;
+      if (navigator.share) navigator.share({ title: SITE_NAME, text: msg, url: SITE_URL }).catch(() => copyText(msg, 'Website link copied!'));
+      else copyText(msg, 'Website link copied!');
+    });
 
     document.querySelectorAll('.type-pill').forEach(b => b.addEventListener('click', () => {
       state.galleryType = b.dataset.typeFilter;
